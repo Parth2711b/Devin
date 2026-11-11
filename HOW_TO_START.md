@@ -1,6 +1,6 @@
-# 🚀 Quickstart Guide: AI Agent Platform (Devin Clone)
+# 🚀 Quickstart & Setup Guide: AI Agent Platform (Devin Clone)
 
-This guide walks you through starting the entire monorepo from scratch on your machine.
+Welcome to the **Devin AI Platform**! This autonomous software engineering system generates production-ready code, verifies work in a local sandbox, displays real-time web previews, and allows 1-click pushes to GitHub repositories.
 
 ---
 
@@ -9,195 +9,202 @@ This guide walks you through starting the entire monorepo from scratch on your m
 If Docker is already running and dependencies are installed:
 
 ```bash
-# 1. Start Database
+# 1. Start PostgreSQL Database
 docker-compose up -d
 
 # 2. Push Prisma Schema (first time only)
 cd apps/api && npx prisma contract emit && npx prisma db init && cd ../..
 
-# 3. Start Frontend & Backend
+# 3. Start Frontend & Backend concurrently
 npm run dev
 ```
 
-- **Frontend**: [http://localhost:5180](http://localhost:5180)
-- **Backend API**: [http://localhost:3000](http://localhost:3000)
-- **Swagger API Docs**: [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
+- 🌐 **Web UI**: [http://localhost:5180](http://localhost:5180)
+- 🔌 **Backend API**: [http://localhost:3000](http://localhost:3000)
+- 📖 **Swagger API Docs**: [http://localhost:3000/api/docs](http://localhost:3000/api/docs)
+- 🗄️ **Database**: `localhost:5432` (`root` / `password` / `ai_agent_platform`)
+
+---
+
+## 🤖 Recommended Free AI APIs for Elite Coding Output
+
+If the output you received previously wasn't high quality, it was because the model was set to an invalid identifier (`gemini-3.5-flash-lite`). We have updated the backend to use **`gemini-2.0-flash`** by default.
+
+Here are the best **free** API options that excel at autonomous coding:
+
+| Provider | Model | Free Tier Limits | Why It's Recommended |
+|---|---|---|---|
+| **Google AI Studio** *(Default)* | `gemini-3.8-flash` | **15 RPM / 1M TPM / 1,500 RPD free** | 🏆 **Top Recommendation.** Google's newest and fastest production model. Exceptional coding benchmark scores, low latency, and free tier. |
+| **Google AI Studio** | `gemini-3.5-flash` | **15 RPM / 1M TPM / 1,500 RPD free** | Automatic fallback model if gemini-3.8-flash hits rate limits. |
+| **Groq Cloud** | `qwen-2.5-coder-32b` or `llama-3.3-70b-versatile` | **Free tier (generous rate limits)** | Blazing fast token generation (~250 tokens/sec), purpose-built coding model. |
+| **OpenRouter** | `google/gemini-2.0-flash-exp:free` | **Free tier available** | Easy unified API key with zero cost on `:free` tagged models. |
+| **GitHub Models** | `gpt-4o` or `claude-3.5-sonnet` | **Free for developers via GitHub token** | Accessible directly with your existing GitHub personal developer account. |
+
+### How to Configure Your Free Model:
+Edit `apps/api/.env`:
+```env
+# Google AI Studio API Key (Get free key at https://aistudio.google.com/)
+GEMINI_API_KEY="your-google-ai-studio-api-key"
+
+# Configurable Model (Defaults to gemini-3.8-flash)
+AI_MODEL="gemini-3.8-flash"
+
+# Max autonomous agent steps before stopping (Default: 15)
+AGENT_MAX_STEPS=15
+```
 
 ---
 
 ## 📋 Prerequisites
 
-Ensure you have the following installed before starting:
 1. **Node.js**: `v18.0.0` or higher (`node -v`)
 2. **npm**: `v9+` or `v10+` (`npm -v`)
 3. **Docker & Docker Compose**: Ensure Docker Desktop / daemon is active (`docker ps`)
-4. **Google Gemini API Key**: Required for the Devin AI Agent execution loop ([Get a free key here](https://aistudio.google.com/)).
+4. **Google Gemini API Key**: [Get a free key here](https://aistudio.google.com/)
 
 ---
 
-## 🛠️ Step-by-Step Setup
+## 🛠️ Step-by-Step Launch Instructions
 
 ### Step 1: Install Dependencies
-Run this in the root of the project to install all workspace dependencies:
+Run this in the root of the project to install all workspace packages:
 ```bash
 npm install
 ```
 
 ---
 
-### Step 2: Start the PostgreSQL Database
+### Step 2: Start PostgreSQL
 Spin up the PostgreSQL 15 container in detached mode:
 ```bash
 docker-compose up -d
 ```
-
-> **Check status**: Run `docker ps` to verify that `postgres:15-alpine` is running on port `5432`.
+> Verify that the container is running:
+> ```bash
+> docker ps
+> ```
 
 ---
 
 ### Step 3: Configure Environment Variables
-Navigate to `apps/api/` and create or verify `.env`:
-
+Copy the example environment file:
 ```bash
-# If .env does not exist yet:
 cp apps/api/.env.example apps/api/.env
 ```
 
-Ensure `apps/api/.env` contains the following variables:
-
+Ensure `apps/api/.env` has your valid API key:
 ```env
-# Database connection string matching docker-compose.yml
 DATABASE_URL="postgresql://root:password@localhost:5432/ai_agent_platform"
-
-# Port (optional, defaults to 3000)
 PORT=3000
-
-# Secret for signing JWT authentication tokens
 JWT_SECRET="dev-secret-change-me"
-
-# Gemini API Key (Required for Devin Agent ReAct loop)
 GEMINI_API_KEY="your-gemini-api-key"
-
-# Optional: GitHub OAuth (Leave empty to use Dev Login)
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-GITHUB_CALLBACK_URL="http://localhost:3000/auth/github/callback"
+AI_MODEL="gemini-3.8-flash"
+AGENT_MAX_STEPS=15
 ```
 
 ---
 
 ### Step 4: Initialize the Database (Prisma 8 ORM)
-This project uses **Prisma 8 ORM** with contract-based schemas. Sync the database:
-
+Sync the Prisma contract schema with the live PostgreSQL instance:
 ```bash
 cd apps/api
-
-# 1. Compile contract schema into contract.json and contract.d.ts
 npx prisma contract emit
-
-# 2. Bootstrap tables in the live Postgres database
 npx prisma db init
-
-# Return to root directory
 cd ../..
 ```
 
-*(If tables were already initialized and you only modified schemas, run `npx prisma db update` or `npx prisma db migrate`).*
-
 ---
 
-### Step 5: Start the Development Servers
-In the project root, launch Turborepo:
-
+### Step 5: Launch the Application
+Run the root start command:
 ```bash
 npm run dev
 ```
 
-Turborepo will concurrently start:
-- **`apps/api`** (NestJS backend on port `3000` with watch mode)
-- **`apps/web`** (Vite + React frontend on port `5180`)
+Both frontend and backend will boot up concurrently:
+- Open your browser to [http://localhost:5180](http://localhost:5180).
 
 ---
 
-## 🌐 Endpoints & Services Reference
+## 🧪 Automated Testing & Verification
 
-| Service | URL | Description |
-|---|---|---|
-| **Web UI** | [http://localhost:5180](http://localhost:5180) | React frontend interface |
-| **API Server** | [http://localhost:3000](http://localhost:3000) | NestJS REST API |
-| **Swagger Documentation** | [http://localhost:3000/api/docs](http://localhost:3000/api/docs) | Interactive Swagger UI for testing endpoints |
-| **PostgreSQL Database** | `localhost:5432` | User: `root`, Password: `password`, DB: `ai_agent_platform` |
+To verify that all features work properly (including project creation, agent stops, and git integration), use our built-in test suite:
 
----
-
-## 🔑 Authentication: How to Test Quickly
-
-### Option A: Instant Dev Login (Recommended for testing)
-You do not need GitHub credentials to log in. You can call the built-in dev-login endpoint:
-
+### Option 1: Live API Test Suite (15 Testcases)
+Start your backend server (`npm run dev` or `cd apps/api && npm run start:dev`), then in another terminal run:
 ```bash
-curl -X POST http://localhost:3000/auth/dev-login \
-  -H "Content-Type: application/json" \
-  -d '{"email": "parth@example.com"}'
+./test-api.sh
 ```
+This automatically tests:
+1. `POST /auth/dev-login` — JWT Authentication
+2. `GET /auth/me` — User verification
+3. `POST /orgs` — Organization creation
+4. `GET /orgs` — Organization listing
+5. `POST /orgs/:id/projects` — **Project creation with custom tech stack & repository**
+6. `POST /orgs/:id/projects` — **Duplicate project name conflict detection (409 Conflict)**
+7. `GET /orgs/:id/projects` — Project listing
+8. `POST /projects/:id/env-vars` — Environment secret storage
+9. `GET /projects/:id/env-vars` — Environment secret retrieval
+10. `POST /projects/:id/sessions` — Sandbox session initialization
+11. `GET /sessions/:id/git/status` — Git repository status inspection
+12. `POST /sessions/:id/stop` — Session stop controller
+13. `POST /sessions/:id/prompt/stop` — Agent task abort controller
+14. `DELETE /projects/:id` — Project deletion
+15. `DELETE /orgs/:id` — Organization deletion
 
-**Response**:
-```json
-{
-  "access_token": "eyJhbGciOi...",
-  "user": {
-    "id": "...",
-    "email": "parth@example.com"
-  }
-}
+### Option 2: Unit Tests (Vitest)
+```bash
+cd apps/api
+npm run test
 ```
-Copy `access_token` and use it in the Swagger UI (`Authorize` button) or as an `Authorization: Bearer <token>` header.
-
-### Option B: GitHub OAuth
-1. Create an OAuth App on [GitHub Developer Settings](https://github.com/settings/developers).
-2. Set Authorization callback URL to: `http://localhost:3000/auth/github/callback`.
-3. Fill `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` in `apps/api/.env`.
-4. Visit `http://localhost:3000/auth/github` to sign in.
+Runs unit tests for `ProjectsService`, `GitService`, and `AppController`.
 
 ---
 
-## 🤖 Running an Agent Task (Devin)
+## 🚀 Key Features & How to Use
 
-1. **Create an Organization & Project** (via Swagger UI or API).
-2. **Create a Session**: `POST /sessions` with `{ "projectId": "<ID>", "title": "Build feature X" }`.
-3. **Execute Agent Task**:
-   ```bash
-   curl -X POST http://localhost:3000/sessions/<SESSION_ID>/agent/run \
-     -H "Authorization: Bearer <YOUR_ACCESS_TOKEN>" \
-     -H "Content-Type: application/json" \
-     -d '{"prompt": "Create an express hello world app with index.js"}'
-   ```
-4. The agent initializes a local workspace in `apps/api/workspaces/<sessionId>` and performs autonomous ReAct steps using Gemini.
+### 1. 🐙 GitHub Push Option (Direct Git Integration)
+You can now push all code changes generated by Devin directly to any GitHub repository!
+1. Go to the **Devin Workspace** tab.
+2. In the top right of the workspace panel, click **"Push to GitHub"** (or use the button in the **Code Changes** diff header).
+3. The interactive Git Push Modal appears:
+   - **Repository URL**: Pre-filled from your project settings, or enter `https://github.com/username/repo.git`.
+   - **Target Branch**: Enter your branch (defaults to `main`).
+   - **Personal Access Token (PAT)**: Paste your GitHub token (with `repo` scope from `github.com/settings/tokens`).
+   - **Commit Message**: Customize your commit message.
+4. Click **"Commit & Push"** — the backend initializes git, stages files, creates the commit, and pushes to remote with full feedback!
+
+### 2. 👥 User Roles & Repository Visibility
+The UI now prominently displays your active role and repo access:
+- **Header Badge**: Shows your role (`OWNER`, `MANAGER`, `DEVELOPER`, `VIEWER`) and accessible repository count (e.g. `3 Repos`).
+- **Sidebar**: Displays your active role in the organization and badges on navigation items.
+- **Auth & Profile Page**: Complete multi-tenant breakdown showing your active organizations, repositories, and account switcher to test different roles.
+
+### 3. 🖥️ Real-Time Live Preview
+Whenever you ask Devin to build a web application, dashboard, or game:
+- Devin automatically creates `index.html` with responsive styles and interactive JavaScript.
+- Switch to the **Live Preview** tab to view, click, and interact with the running web app immediately.
+- Test responsive viewports using the **Desktop**, **Tablet**, and **Mobile** toggles.
+
+### 4. 🔍 Inspect Diffs & Terminal Traces
+- **Code Changes Tab**: Unified colored diff viewer showing every file modified, added, or deleted.
+- **Terminal Tab**: macOS-style console showing commands run by the agent along with exit codes, stdout, and stderr.
+- **Workspace Files Tab**: Tree of all generated files in the session.
 
 ---
 
-## 🛑 Common Troubleshooting
+## 🛑 Troubleshooting
 
-### 1. `docker: Cannot connect to the Docker daemon`
-- **Solution**: Open Docker Desktop and ensure the Docker engine is running before executing `docker-compose up -d`.
+### 1. `Port 5432 is already allocated`
+A local PostgreSQL instance is running on your machine.
+- Stop local postgres: `brew services stop postgresql` (macOS)
+- Or change port in `docker-compose.yml` to `"5433:5432"` and update `DATABASE_URL` in `apps/api/.env`.
 
-### 2. `Bind for 0.0.0.0:5432 failed: port is already allocated`
-- **Cause**: A local instance of PostgreSQL is already occupying port `5432`.
-- **Solution**: Either stop your local postgres (`brew services stop postgresql` on macOS) or change the host port mapping in [docker-compose.yml](file:///Users/parthbansal/Dell_transfer/COEP/Devin/docker-compose.yml) (e.g., `"5433:5432"` and update `DATABASE_URL` accordingly).
+### 2. `Agent stops early or produces low quality output`
+- Check `AI_MODEL` in `apps/api/.env`. Set it to `gemini-2.0-flash`.
+- Increase `AGENT_MAX_STEPS=15` or `20` if building large multi-file applications.
 
-### 3. `Prisma connection error`
-- **Solution**: Check that the database container is healthy:
-  ```bash
-  docker ps
-  ```
-  Test credentials with:
-  ```bash
-  docker exec -it devin-postgres-1 psql -U root -d ai_agent_platform
-  ```
-
-### 4. `GEMINI_API_KEY is missing or invalid`
-- **Cause**: Autonomous ReAct agent tasks fail with `API key not found`.
-- **Solution**: Add your key to `apps/api/.env`:
-  ```env
-  GEMINI_API_KEY="AIzaSy..."
-  ```
+### 3. `GitHub Push Authentication Failed`
+- GitHub requires a Personal Access Token (PAT) for git operations over HTTPS.
+- Go to [GitHub Settings -> Tokens (Classic)](https://github.com/settings/tokens).
+- Generate a new token with the `repo` scope checked, and paste it into the token field in the push modal.

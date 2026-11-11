@@ -68,7 +68,36 @@ export interface FileChange {
   createdAt: string;
 }
 
-const API_BASE = 'http://localhost:3000';
+export interface GitStatus {
+  isGitRepo: boolean;
+  branch: string;
+  isClean: boolean;
+  uncommittedFiles: Array<{ path: string; status: string }>;
+  recentCommits: Array<{ hash: string; message: string }>;
+  remoteUrl: string | null;
+  projectRepoUrl: string | null;
+}
+
+export interface GitPushPayload {
+  commitMessage?: string;
+  branch?: string;
+  remoteUrl?: string;
+  githubToken?: string;
+  authorName?: string;
+  authorEmail?: string;
+}
+
+export interface GitPushResponse {
+  success: boolean;
+  commitHash?: string;
+  branch: string;
+  remoteUrl?: string;
+  summary: string;
+  stdout: string;
+  stderr?: string;
+}
+
+const API_BASE = (import.meta as any).env?.VITE_API_BASE ?? 'http://localhost:3000';
 
 class ApiClient {
   private token: string | null = null;
@@ -89,6 +118,11 @@ class ApiClient {
   clearToken() {
     this.token = null;
     localStorage.removeItem('devin_token');
+    localStorage.removeItem('devin_user_email');
+  }
+
+  getActiveEmail(): string | null {
+    return localStorage.getItem('devin_user_email');
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -127,6 +161,7 @@ class ApiClient {
       body: JSON.stringify({ email }),
     });
     this.setToken(data.access_token);
+    localStorage.setItem('devin_user_email', email);
     return data;
   }
 
@@ -251,6 +286,24 @@ class ApiClient {
     return this.request(`/sessions/${sessionId}/prompt`, {
       method: 'POST',
       body: JSON.stringify({ prompt }),
+    });
+  }
+
+  async stopSession(sessionId: string): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>(`/sessions/${sessionId}/prompt/stop`, {
+      method: 'POST',
+    });
+  }
+
+  // Git & GitHub Integration
+  async getGitStatus(sessionId: string): Promise<GitStatus> {
+    return this.request<GitStatus>(`/sessions/${sessionId}/git/status`);
+  }
+
+  async pushGit(sessionId: string, payload: GitPushPayload): Promise<GitPushResponse> {
+    return this.request<GitPushResponse>(`/sessions/${sessionId}/git/push`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   }
 }

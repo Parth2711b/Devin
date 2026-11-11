@@ -15,6 +15,7 @@ import './App.css';
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageId>('workspace');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string>('OWNER');
 
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [currentOrg, setCurrentOrg] = useState<Organization | null>(null);
@@ -37,13 +38,31 @@ export const App: React.FC = () => {
     setTimeout(() => setErrorToast(null), 5000);
   };
 
+  // Helper to fetch user's active membership role in an organization
+  const syncUserRole = async (orgId: string, userId?: string) => {
+    if (!userId) return;
+    try {
+      const members = await api.getMembers(orgId);
+      const myMembership = members.find((m) => m.userId === userId);
+      if (myMembership) {
+        setCurrentUserRole(myMembership.role);
+      } else {
+        // Fallback default
+        setCurrentUserRole('OWNER');
+      }
+    } catch {
+      setCurrentUserRole('OWNER');
+    }
+  };
+
   // 1. Initial bootstrap
   useEffect(() => {
     const bootstrap = async () => {
       try {
         setIsLoading(true);
-        // Login to get dev token & user
-        const authData = await api.devLogin('parth@example.com');
+        // Login to get dev token & user (restore active email if present)
+        const savedEmail = api.getActiveEmail() || 'parth@example.com';
+        const authData = await api.devLogin(savedEmail);
         setCurrentUser(authData.user);
 
         // Fetch or create org
@@ -56,13 +75,16 @@ export const App: React.FC = () => {
         const org = fetchedOrgs[0];
         setCurrentOrg(org);
 
+        // Sync role in first org
+        await syncUserRole(org.id, authData.user.id);
+
         // Fetch or create project
         let fetchedProjects = await api.getProjects(org.id);
         if (fetchedProjects.length === 0) {
           const newProj = await api.createProject(org.id, {
             name: 'Main Application',
             slug: 'main-app',
-            description: 'Core web application and microservices',
+            description: 'Core web application and autonomous sandbox',
             techStack: ['Node.js', 'React', 'TypeScript'],
           });
           fetchedProjects = [newProj];
@@ -128,6 +150,9 @@ export const App: React.FC = () => {
   // 3. Switch org
   const handleSelectOrg = async (org: Organization) => {
     setCurrentOrg(org);
+    if (currentUser) {
+      syncUserRole(org.id, currentUser.id);
+    }
     try {
       const projs = await api.getProjects(org.id);
       setProjects(projs);
@@ -199,13 +224,29 @@ export const App: React.FC = () => {
     repositoryUrl?: string;
     techStack?: any;
   }) => {
-    if (!currentOrg) return;
+    if (!currentOrg) {
+      const msg = 'Please select or create an organization first.';
+      showError(msg);
+      throw new Error(msg);
+    }
     try {
       const created = await api.createProject(currentOrg.id, data);
       setProjects((prev) => [...prev, created]);
-      handleSelectProject(created);
+      setCurrentProject(created);
+
+      // Auto-initialize sandbox session so Devin is immediately ready
+      try {
+        const initSession = await api.createSession(created.id, 'Initial Sandbox Session');
+        setSessions([initSession]);
+        setCurrentSession(initSession);
+        setMessages([]);
+        setFileChanges([]);
+      } catch (sessErr) {
+        console.warn('Could not auto-create initial session', sessErr);
+        await handleSelectProject(created);
+      }
     } catch (err: any) {
-      showError(err.message);
+      showError(err.message || 'Failed to create project');
       throw err;
     }
   };
@@ -253,12 +294,36 @@ export const App: React.FC = () => {
 
   // 11. Send prompt to agent
   const handleSendPrompt = async (prompt: string) => {
-    if (!currentSession) return;
+    let session = currentSession;
+
+    // Auto-create session if none selected
+    if (!session) {
+      if (currentProject) {
+        try {
+          setIsLoading(true);
+          session = await api.createSession(
+            currentProject.id,
+            `Task Session ${sessions.length + 1}`,
+          );
+          setSessions((prev) => [...prev, session!]);
+          setCurrentSession(session);
+        } catch (err: any) {
+          showError(`Failed to auto-create session: ${err.message}`);
+          return;
+        } finally {
+          setIsLoading(false);
+        }
+      } else {
+        showError('No active project found. Please select or create a project first.');
+        return;
+      }
+    }
+
     setIsAgentRunning(true);
 
     const tempUserMsg: Message = {
       id: `temp-${Date.now()}`,
-      sessionId: currentSession.id,
+      sessionId: session.id,
       role: 'USER',
       summaryText: prompt,
       createdAt: new Date().toISOString(),
@@ -266,13 +331,34 @@ export const App: React.FC = () => {
     setMessages((prev) => [...prev, tempUserMsg]);
 
     try {
-      await api.sendPrompt(currentSession.id, prompt);
-      await loadSessionData(currentSession.id);
+      await api.sendPrompt(session.id, prompt);
+      await loadSessionData(session.id);
     } catch (err: any) {
-      showError(err.message || 'Execution error');
-      await loadSessionData(currentSession.id);
+      const errText = err.message || 'Execution error';
+      showError(`Execution error: ${errText}`);
+      const systemErrorMsg: Message = {
+        id: `err-${Date.now()}`,
+        sessionId: session.id,
+        role: 'SYSTEM',
+        summaryText: `Error: ${errText}`,
+        createdAt: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, systemErrorMsg]);
+      await loadSessionData(session.id);
     } finally {
       setIsAgentRunning(false);
+    }
+  };
+
+  // 12. Stop running agent task
+  const handleStopAgent = async () => {
+    if (!currentSession) return;
+    try {
+      await api.stopSession(currentSession.id);
+      setIsAgentRunning(false);
+      await loadSessionData(currentSession.id);
+    } catch (err: any) {
+      showError(err.message || 'Failed to stop agent execution');
     }
   };
 
@@ -298,6 +384,8 @@ export const App: React.FC = () => {
         currentOrg={currentOrg}
         currentProject={currentProject}
         currentUser={currentUser}
+        currentUserRole={currentUserRole}
+        repoCount={projects.length}
         onLogout={handleLogout}
       />
 
@@ -317,6 +405,9 @@ export const App: React.FC = () => {
           onNewSession={handleNewSession}
           isLoading={isLoading}
           onRefresh={() => currentSession && loadSessionData(currentSession.id)}
+          currentUser={currentUser}
+          currentUserRole={currentUserRole}
+          onOpenNewProject={() => setCurrentPage('projects')}
         />
 
         {/* Dynamic Page Rendering */}
@@ -329,6 +420,7 @@ export const App: React.FC = () => {
                   messages={messages}
                   isAgentRunning={isAgentRunning}
                   onSendPrompt={handleSendPrompt}
+                  onStopAgent={handleStopAgent}
                 />
               </div>
 
@@ -338,6 +430,8 @@ export const App: React.FC = () => {
                   fileChanges={fileChanges}
                   messages={messages}
                   sessionId={currentSession?.id || ''}
+                  currentProject={currentProject}
+                  currentUser={currentUser}
                 />
               </div>
             </main>
@@ -380,8 +474,15 @@ export const App: React.FC = () => {
           {currentPage === 'auth' && (
             <AuthPage
               currentUser={currentUser}
+              currentOrg={currentOrg}
+              currentUserRole={currentUserRole}
+              orgCount={orgs.length}
+              repoCount={projects.length}
               onLoginSuccess={(u) => {
                 setCurrentUser(u);
+                if (currentOrg) {
+                  syncUserRole(currentOrg.id, u.id);
+                }
                 setCurrentPage('workspace');
               }}
               onLogout={handleLogout}

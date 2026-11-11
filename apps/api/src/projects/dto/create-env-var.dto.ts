@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
 export enum EnvVarScope {
     SANDBOX = 'SANDBOX',
@@ -15,6 +15,6 @@ export class CreateEnvVarDto {
     value: string;
 
     @IsEnum(EnvVarScope)
-    @IsNotEmpty()
-    scope: EnvVarScope;
+    @IsOptional()
+    scope?: EnvVarScope = EnvVarScope.SANDBOX;
 }

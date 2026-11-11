@@ -7,6 +7,10 @@ export class CreateProjectDto {
 
     @IsString()
     @IsOptional()
+    slug?: string;
+
+    @IsString()
+    @IsOptional()
     description?: string;
 
     @IsString()
@@ -14,5 +18,6 @@ export class CreateProjectDto {
     repositoryUrl?: string;
 
     @IsOptional()
-    techStack?: Record<string, any>;
+    techStack?: any;
 }
+

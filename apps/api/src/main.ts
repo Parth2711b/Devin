@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import 'temporal-polyfill/global';
 
 import { NestFactory } from '@nestjs/core';

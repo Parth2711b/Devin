@@ -7,21 +7,22 @@ export class EnvVarsService {
     constructor(private readonly prisma: PrismaService) { }
 
     async create(projectId: string, dto: CreateEnvVarDto) {
+        const scope = dto.scope || 'SANDBOX';
         const existing = await this.prisma.db.orm.public.EnvVar.first({
             projectId,
             key: dto.key,
-            scope: dto.scope,
+            scope,
         });
 
         if (existing) {
-            throw new ConflictException(`Env var "${dto.key}" already exists for scope "${dto.scope}"`);
+            throw new ConflictException(`Env var "${dto.key}" already exists for scope "${scope}"`);
         }
 
         return this.prisma.db.orm.public.EnvVar.create({
             projectId,
             key: dto.key,
             value: dto.value,
-            scope: dto.scope,
+            scope,
             updatedAt: Temporal.Now.instant(),
         });
     }

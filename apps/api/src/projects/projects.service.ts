@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
@@ -8,6 +8,21 @@ export class ProjectsService {
     constructor(private readonly prisma: PrismaService) { }
 
     async create(organizationId: string, dto: CreateProjectDto) {
+        // Verify organization exists
+        const org = await this.prisma.db.orm.public.Organization.first({ id: organizationId });
+        if (!org) {
+            throw new NotFoundException(`Organization ${organizationId} not found`);
+        }
+
+        // Check for duplicate project name in this organization
+        const existing = await this.prisma.db.orm.public.Project.first({
+            organizationId,
+            name: dto.name,
+        });
+        if (existing) {
+            throw new ConflictException(`Project "${dto.name}" already exists in this organization`);
+        }
+
         return this.prisma.db.orm.public.Project.create({
             organizationId,
             name: dto.name,

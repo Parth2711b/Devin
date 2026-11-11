@@ -1883,8 +1883,31 @@
 
 .role-owner { color: var(--accent-amber); }
 .role-manager { color: var(--accent-indigo); }
-.role-dev { color: var(--accent-emerald); }
+.role-dev, .role-developer { color: var(--accent-emerald); }
 .role-viewer { color: var(--text-muted); }
+
+.message-system {
+  background: rgba(244, 63, 94, 0.08);
+  border: 1px solid rgba(244, 63, 94, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+}
+.avatar-system {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fb7185;
+}
+
+.repo-count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
 
 .btn-action-danger {
   display: inline-flex;

@@ -23,21 +23,26 @@ export const OrganizationsPage: React.FC<OrganizationsPageProps> = ({
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   const handleNameChange = (val: string) => {
     setName(val);
     setSlug(val.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''));
+    if (createError) setCreateError(null);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !slug.trim()) return;
     setIsSubmitting(true);
+    setCreateError(null);
     try {
       await onCreateOrg(name.trim(), slug.trim());
       setName('');
       setSlug('');
       setShowCreateModal(false);
+    } catch (err: any) {
+      setCreateError(err.message || 'Failed to create organization');
     } finally {
       setIsSubmitting(false);
     }
@@ -125,6 +130,20 @@ export const OrganizationsPage: React.FC<OrganizationsPageProps> = ({
           <div className="modal-card">
             <h2 className="modal-title">Create Organization</h2>
             <p className="modal-subtitle">Add a new organization to host teams and Devin projects.</p>
+
+            {createError && (
+              <div style={{
+                background: 'rgba(239, 68, 68, 0.15)',
+                border: '1px solid rgba(239, 68, 68, 0.35)',
+                color: '#fca5a5',
+                padding: '10px 14px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                marginBottom: '16px',
+              }}>
+                {createError}
+              </div>
+            )}
 
             <form onSubmit={handleCreate} className="modal-form">
               <div className="form-group">

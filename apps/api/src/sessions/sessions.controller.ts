@@ -29,6 +29,11 @@ export class SessionsController {
         return this.sessionsService.update(id, dto);
     }
 
+    @Post('sessions/:id/stop')
+    stop(@Param('id') id: string) {
+        return this.sessionsService.stop(id);
+    }
+
     @Delete('sessions/:id')
     remove(@Param('id') id: string) {
         return this.sessionsService.remove(id);

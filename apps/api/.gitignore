@@ -8,3 +8,4 @@ apps/api/.devin/
 apps/api/prisma/db.js
 apps/api/prisma/db.js.map
 apps/api/prisma/db.d.ts
+workspaces/

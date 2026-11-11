@@ -12,6 +12,7 @@ interface MembersPageProps {
 export const MembersPage: React.FC<MembersPageProps> = ({
   currentOrg,
   currentUser,
+  onRefreshOrg,
 }) => {
   const [members, setMembers] = useState<Membership[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -58,7 +59,8 @@ export const MembersPage: React.FC<MembersPageProps> = ({
       await api.addMember(currentOrg.id, selectedUserId, selectedRole);
       showNotification('Member successfully added to organization!');
       setShowAddModal(false);
-      loadData();
+      await loadData();
+      onRefreshOrg?.();
     } catch (err: any) {
       alert(err.message || 'Failed to add member');
     }
@@ -71,7 +73,8 @@ export const MembersPage: React.FC<MembersPageProps> = ({
     try {
       await api.removeMember(currentOrg.id, memberId);
       showNotification('Member removed.');
-      loadData();
+      await loadData();
+      onRefreshOrg?.();
     } catch (err: any) {
       alert(err.message || 'Failed to remove member');
     }
@@ -85,7 +88,8 @@ export const MembersPage: React.FC<MembersPageProps> = ({
     try {
       await api.addMember(currentOrg.id, currentUser.id, 'DEVELOPER');
       showNotification('You have joined this organization!');
-      loadData();
+      await loadData();
+      onRefreshOrg?.();
     } catch (err: any) {
       alert(err.message || 'Failed to join');
     }

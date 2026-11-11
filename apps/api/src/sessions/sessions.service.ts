@@ -36,6 +36,14 @@ export class SessionsService {
         });
     }
 
+    async stop(id: string) {
+        await this.findOne(id);
+        return this.prisma.db.orm.public.Session.where({ id }).update({
+            status: 'STOPPED' as any,
+            updatedAt: Temporal.Now.instant(),
+        });
+    }
+
     async remove(id: string) {
         await this.findOne(id);
         await this.prisma.db.orm.public.Session.where({ id }).delete();

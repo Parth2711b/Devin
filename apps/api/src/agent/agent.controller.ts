@@ -18,4 +18,10 @@ export class AgentController {
     runPrompt(@Param('sessionId') sessionId: string, @Body() dto: PromptDto) {
         return this.agentService.runTask(sessionId, dto.prompt);
     }
+
+    @Post('stop')
+    stopPrompt(@Param('sessionId') sessionId: string) {
+        this.agentService.stopTask(sessionId);
+        return { success: true, message: `Session ${sessionId} task stopped` };
+    }
 }
