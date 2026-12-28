@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { MembershipsService } from './memberships.service.js';
 import { AddMemberDto } from './dto/add-member.dto.js';
@@ -9,22 +9,22 @@ export class MembershipsController {
     constructor(private readonly membershipsService: MembershipsService) { }
 
     @Post()
-    addMember(@Param('orgId') orgId: string, @Body() dto: AddMemberDto) {
-        return this.membershipsService.addMember(orgId, dto);
+    addMember(@Param('orgId') orgId: string, @Body() dto: AddMemberDto, @Req() req: any) {
+        return this.membershipsService.addMember(orgId, dto, req.user.sub);
     }
 
     @Get()
-    getMembers(@Param('orgId') orgId: string) {
-        return this.membershipsService.getMembers(orgId);
+    getMembers(@Param('orgId') orgId: string, @Req() req: any) {
+        return this.membershipsService.getMembers(orgId, req.user.sub);
     }
 
     @Patch(':memberId')
-    updateRole(@Param('memberId') memberId: string, @Body('role') role: string) {
-        return this.membershipsService.updateRole(memberId, role);
+    updateRole(@Param('memberId') memberId: string, @Body('role') role: string, @Req() req: any) {
+        return this.membershipsService.updateRole(memberId, role, req.user.sub);
     }
 
     @Delete(':memberId')
-    removeMember(@Param('memberId') memberId: string) {
-        return this.membershipsService.removeMember(memberId);
+    removeMember(@Param('memberId') memberId: string, @Req() req: any) {
+        return this.membershipsService.removeMember(memberId, req.user.sub);
     }
 }

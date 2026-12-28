@@ -12,10 +12,13 @@ import { api } from './api/client';
 import type { Organization, Project, Session, Message, FileChange, User } from './api/client';
 import './App.css';
 
+const getErrorMessage = (error: unknown, fallback: string) =>
+  error instanceof Error ? error.message : fallback;
+
 export const App: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState<PageId>('workspace');
+  const [currentPage, setCurrentPage] = useState<PageId>('auth');
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [currentUserRole, setCurrentUserRole] = useState<string>('OWNER');
+  const [currentUserRole, setCurrentUserRole] = useState<string>('VIEWER');
 
   const [orgs, setOrgs] = useState<Organization[]>([]);
   const [currentOrg, setCurrentOrg] = useState<Organization | null>(null);
@@ -30,7 +33,8 @@ export const App: React.FC = () => {
   const [fileChanges, setFileChanges] = useState<FileChange[]>([]);
 
   const [isAgentRunning, setIsAgentRunning] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isAuthResolved, setIsAuthResolved] = useState(false);
   const [errorToast, setErrorToast] = useState<string | null>(null);
 
   const showError = (msg: string) => {
@@ -39,87 +43,97 @@ export const App: React.FC = () => {
   };
 
   // Helper to fetch user's active membership role in an organization
-  const syncUserRole = async (orgId: string, userId?: string) => {
-    if (!userId) return;
-    try {
-      const members = await api.getMembers(orgId);
-      const myMembership = members.find((m) => m.userId === userId);
-      if (myMembership) {
-        setCurrentUserRole(myMembership.role);
-      } else {
-        // Fallback default
-        setCurrentUserRole('OWNER');
-      }
-    } catch {
-      setCurrentUserRole('OWNER');
+  const syncUserRole = useCallback(async (orgId: string, userId?: string) => {
+    if (!userId) {
+      setCurrentUserRole('VIEWER');
+      return;
     }
-  };
+    const members = await api.getMembers(orgId);
+    const membership = members.find((member) => member.userId === userId);
+    setCurrentUserRole(membership?.role ?? 'VIEWER');
+  }, []);
 
-  // 1. Initial bootstrap
+  const loadDashboard = useCallback(async (user: User) => {
+    setCurrentUser(user);
+    setIsAgentRunning(false);
+    const fetchedOrgs = await api.getOrgs();
+    setOrgs(fetchedOrgs);
+    setProjects([]);
+    setCurrentProject(null);
+    setSessions([]);
+    setCurrentSession(null);
+    setMessages([]);
+    setFileChanges([]);
+
+    if (fetchedOrgs.length === 0) {
+      setCurrentOrg(null);
+      setCurrentUserRole('VIEWER');
+      setCurrentPage('orgs');
+      return;
+    }
+
+    const org = fetchedOrgs[0];
+    setCurrentOrg(org);
+    await syncUserRole(org.id, user.id);
+
+    const fetchedProjects = await api.getProjects(org.id);
+    setProjects(fetchedProjects);
+    if (fetchedProjects.length === 0) {
+      setCurrentPage('projects');
+      return;
+    }
+
+    const project = fetchedProjects[0];
+    setCurrentProject(project);
+    const fetchedSessions = await api.getSessions(project.id);
+    setSessions(fetchedSessions);
+    if (fetchedSessions.length === 0) {
+      setIsAgentRunning(false);
+      setCurrentPage('workspace');
+      return;
+    }
+
+    const session = fetchedSessions[fetchedSessions.length - 1];
+    setCurrentSession(session);
+    setIsAgentRunning(session.status === 'RUNNING');
+    const [msgs, files] = await Promise.all([
+      api.getMessages(session.id),
+      api.getFileChanges(session.id),
+    ]);
+    setMessages(msgs);
+    setFileChanges(files);
+    setCurrentPage('workspace');
+  }, [syncUserRole]);
+
   useEffect(() => {
+    let active = true;
     const bootstrap = async () => {
       try {
-        setIsLoading(true);
-        // Login to get dev token & user (restore active email if present)
-        const savedEmail = api.getActiveEmail() || 'parth@example.com';
-        const authData = await api.devLogin(savedEmail);
-        setCurrentUser(authData.user);
-
-        // Fetch or create org
-        let fetchedOrgs = await api.getOrgs();
-        if (fetchedOrgs.length === 0) {
-          const newOrg = await api.createOrg('Devin Engineering', `devin-org-${Date.now()}`);
-          fetchedOrgs = [newOrg];
+        if (!api.getToken()) {
+          setCurrentPage('auth');
+          return;
         }
-        setOrgs(fetchedOrgs);
-        const org = fetchedOrgs[0];
-        setCurrentOrg(org);
-
-        // Sync role in first org
-        await syncUserRole(org.id, authData.user.id);
-
-        // Fetch or create project
-        let fetchedProjects = await api.getProjects(org.id);
-        if (fetchedProjects.length === 0) {
-          const newProj = await api.createProject(org.id, {
-            name: 'Main Application',
-            slug: 'main-app',
-            description: 'Core web application and autonomous sandbox',
-            techStack: ['Node.js', 'React', 'TypeScript'],
-          });
-          fetchedProjects = [newProj];
-        }
-        setProjects(fetchedProjects);
-        const proj = fetchedProjects[0];
-        setCurrentProject(proj);
-
-        // Fetch or create session
-        let fetchedSessions = await api.getSessions(proj.id);
-        if (fetchedSessions.length === 0) {
-          const newSession = await api.createSession(proj.id, 'Initial Sandbox Session');
-          fetchedSessions = [newSession];
-        }
-        setSessions(fetchedSessions);
-        // Select the most recent session
-        const sess = fetchedSessions[fetchedSessions.length - 1];
-        setCurrentSession(sess);
-
-        // Fetch session history & files
-        const [msgs, files] = await Promise.all([
-          api.getMessages(sess.id),
-          api.getFileChanges(sess.id),
-        ]);
-        setMessages(msgs);
-        setFileChanges(files);
-      } catch (err: any) {
-        showError(err.message || 'Failed to initialize workspace');
+        const user = await api.getMe();
+        if (active) await loadDashboard(user);
+      } catch (err: unknown) {
+        if (!active) return;
+        api.clearToken();
+        setCurrentUser(null);
+        setCurrentPage('auth');
+        showError(getErrorMessage(err, 'Your session expired. Please sign in again.'));
       } finally {
-        setIsLoading(false);
+        if (active) {
+          setIsLoading(false);
+          setIsAuthResolved(true);
+        }
       }
     };
 
-    bootstrap();
-  }, []);
+    void bootstrap();
+    return () => {
+      active = false;
+    };
+  }, [loadDashboard]);
 
   // 2. Fetch session data
   const loadSessionData = useCallback(async (sessionId: string) => {
@@ -150,20 +164,19 @@ export const App: React.FC = () => {
   // 3. Switch org
   const handleSelectOrg = async (org: Organization) => {
     setCurrentOrg(org);
-    if (currentUser) {
-      syncUserRole(org.id, currentUser.id);
-    }
     try {
+      await syncUserRole(org.id, currentUser?.id);
       const projs = await api.getProjects(org.id);
       setProjects(projs);
       if (projs.length > 0) {
-        handleSelectProject(projs[0]);
+        await handleSelectProject(projs[0]);
       } else {
         setCurrentProject(null);
         setSessions([]);
         setCurrentSession(null);
         setMessages([]);
         setFileChanges([]);
+        setCurrentPage('projects');
       }
     } catch (err: any) {
       showError(err.message);
@@ -175,7 +188,8 @@ export const App: React.FC = () => {
     try {
       const created = await api.createOrg(name, slug);
       setOrgs((prev) => [...prev, created]);
-      handleSelectOrg(created);
+      await handleSelectOrg(created);
+      setCurrentPage('projects');
     } catch (err: any) {
       showError(err.message);
       throw err;
@@ -189,7 +203,17 @@ export const App: React.FC = () => {
       const remaining = orgs.filter((o) => o.id !== orgId);
       setOrgs(remaining);
       if (remaining.length > 0) {
-        handleSelectOrg(remaining[0]);
+        await handleSelectOrg(remaining[0]);
+      } else {
+        setCurrentOrg(null);
+        setCurrentUserRole('VIEWER');
+        setProjects([]);
+        setCurrentProject(null);
+        setSessions([]);
+        setCurrentSession(null);
+        setMessages([]);
+        setFileChanges([]);
+        setCurrentPage('orgs');
       }
     } catch (err: any) {
       showError(err.message);
@@ -365,8 +389,54 @@ export const App: React.FC = () => {
   const handleLogout = () => {
     api.clearToken();
     setCurrentUser(null);
+    setCurrentUserRole('VIEWER');
+    setOrgs([]);
+    setCurrentOrg(null);
+    setProjects([]);
+    setCurrentProject(null);
+    setSessions([]);
+    setCurrentSession(null);
+    setMessages([]);
+    setFileChanges([]);
     setCurrentPage('auth');
   };
+
+  const handleLoginSuccess = async (user: User) => {
+    setIsLoading(true);
+    try {
+      await loadDashboard(user);
+    } catch (err: unknown) {
+      api.clearToken();
+      setCurrentUser(null);
+      setCurrentPage('auth');
+      throw err instanceof Error ? err : new Error(getErrorMessage(err, 'Unable to load your dashboard.'));
+    } finally {
+      setIsLoading(false);
+      setIsAuthResolved(true);
+    }
+  };
+
+  if (!isAuthResolved) {
+    return <main className="auth-loading-screen">Loading Devin...</main>;
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="auth-shell">
+        {errorToast && (
+          <div className="toast-error">
+            <span>{errorToast}</span>
+            <button onClick={() => setErrorToast(null)}>×</button>
+          </div>
+        )}
+        <AuthPage
+          currentUser={null}
+          onLoginSuccess={handleLoginSuccess}
+          onLogout={handleLogout}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="devin-platform-root">
@@ -467,6 +537,7 @@ export const App: React.FC = () => {
             <MembersPage
               currentOrg={currentOrg}
               currentUser={currentUser}
+              currentUserRole={currentUserRole}
               onRefreshOrg={() => currentOrg && handleSelectOrg(currentOrg)}
             />
           )}
@@ -478,13 +549,7 @@ export const App: React.FC = () => {
               currentUserRole={currentUserRole}
               orgCount={orgs.length}
               repoCount={projects.length}
-              onLoginSuccess={(u) => {
-                setCurrentUser(u);
-                if (currentOrg) {
-                  syncUserRole(currentOrg.id, u.id);
-                }
-                setCurrentPage('workspace');
-              }}
+              onLoginSuccess={handleLoginSuccess}
               onLogout={handleLogout}
             />
           )}

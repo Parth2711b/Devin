@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -56,4 +56,20 @@ export class AuthService {
         }
         return this.login(user);
     }
+}
+
+@Injectable()
+export class AccessService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async assertSession(userId: string, sessionId: string) {
+    const db = this.prisma.db.orm.public;
+    const session = await db.Session.first({ id: sessionId });
+    const project = session && (await db.Project.first({ id: session.projectId }));
+    const member = project && (await db.Membership.first({
+      userId, organizationId: project.organizationId,
+    }));
+    if (!member) throw new ForbiddenException();
+    return member.role;
+  }
 }

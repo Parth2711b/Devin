@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './auth.guard.js';
@@ -19,8 +19,9 @@ export class AuthController {
     @UseGuards(AuthGuard('github'))
     async githubCallback(@Req() req: any, @Res() res: any) {
         const result = await this.authService.login(req.user);
-        // Token ke saath redirect ya JSON response
-        res.json(result);
+        const frontendUrl = new URL(process.env['FRONTEND_URL'] ?? 'http://localhost:5180');
+        frontendUrl.hash = new URLSearchParams({ access_token: result.access_token }).toString();
+        return res.redirect(frontendUrl.toString());
     }
 
     // Step 3: Frontend token bhejta hai → user profile milta hai
@@ -33,6 +34,7 @@ export class AuthController {
     // Dev login: Instant token generation for testing
     @Post('dev-login')
     async devLogin(@Body('email') email: string) {
+        if (process.env.ENABLE_DEV_LOGIN !== 'true') throw new NotFoundException();
         return this.authService.devLogin(email || 'parth@example.com');
     }
 }

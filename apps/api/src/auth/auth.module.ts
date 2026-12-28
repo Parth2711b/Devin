@@ -2,21 +2,24 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller.js';
-import { AuthService } from './auth.service.js';
+import { AccessService, AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './auth.guard.js';
 import { GithubStrategy } from './strategies/github.strategy.js';
 
 @Module({
     imports: [
         PassportModule,
-        JwtModule.register({
+        JwtModule.registerAsync({
             global: true,
-            secret: process.env['JWT_SECRET'] ?? 'dev-secret-change-me',
-            signOptions: { expiresIn: '7d' },
+            useFactory: () => {
+                const secret = process.env['JWT_SECRET'];
+                if (!secret) throw new Error('JWT_SECRET is missing');
+                return { secret, signOptions: { expiresIn: '7d' } };
+            },
         }),
     ],
     controllers: [AuthController],
-    providers: [AuthService, GithubStrategy, JwtAuthGuard],
-    exports: [AuthService, JwtAuthGuard],
+    providers: [AccessService, AuthService, GithubStrategy, JwtAuthGuard],
+    exports: [AccessService, AuthService, JwtAuthGuard],
 })
 export class AuthModule { }

@@ -1,5 +1,6 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { IsNotEmpty, IsString } from 'class-validator';
+import { AccessService } from '../auth/auth.service.js';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { AgentService } from './agent.service.js';
 
@@ -12,15 +13,22 @@ export class PromptDto {
 @Controller('sessions/:sessionId/prompt')
 @UseGuards(JwtAuthGuard)
 export class AgentController {
-    constructor(private readonly agentService: AgentService) { }
+    constructor(
+        private readonly agentService: AgentService,
+        private readonly accessService: AccessService,
+    ) { }
 
     @Post()
-    runPrompt(@Param('sessionId') sessionId: string, @Body() dto: PromptDto) {
+    async runPrompt(@Req() req: any, @Param('sessionId') sessionId: string, @Body() dto: PromptDto) {
+        const role = await this.accessService.assertSession(req.user.sub, sessionId);
+        if (role === 'VIEWER') throw new ForbiddenException();
         return this.agentService.runTask(sessionId, dto.prompt);
     }
 
     @Post('stop')
-    stopPrompt(@Param('sessionId') sessionId: string) {
+    async stopPrompt(@Req() req: any, @Param('sessionId') sessionId: string) {
+        const role = await this.accessService.assertSession(req.user.sub, sessionId);
+        if (role === 'VIEWER') throw new ForbiddenException();
         this.agentService.stopTask(sessionId);
         return { success: true, message: `Session ${sessionId} task stopped` };
     }

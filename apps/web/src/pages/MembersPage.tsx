@@ -1,17 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Users, UserPlus, UserX, LogOut, CheckCircle } from 'lucide-react';
+import { Users, UserPlus, UserX, CheckCircle } from 'lucide-react';
 import { api } from '../api/client';
 import type { Organization, Membership, User } from '../api/client';
 
 interface MembersPageProps {
   currentOrg: Organization | null;
   currentUser: User | null;
+  currentUserRole: string;
   onRefreshOrg: () => void;
 }
 
 export const MembersPage: React.FC<MembersPageProps> = ({
   currentOrg,
   currentUser,
+  currentUserRole,
   onRefreshOrg,
 }) => {
   const [members, setMembers] = useState<Membership[]>([]);
@@ -80,20 +82,7 @@ export const MembersPage: React.FC<MembersPageProps> = ({
     }
   };
 
-  // Quick Self-Join Org (if current user not already in org)
-  const isCurrentUserMember = members.some((m) => m.userId === currentUser?.id);
-
-  const handleSelfJoin = async () => {
-    if (!currentOrg || !currentUser) return;
-    try {
-      await api.addMember(currentOrg.id, currentUser.id, 'DEVELOPER');
-      showNotification('You have joined this organization!');
-      await loadData();
-      onRefreshOrg?.();
-    } catch (err: any) {
-      alert(err.message || 'Failed to join');
-    }
-  };
+  const canManageMembers = currentUserRole === 'OWNER';
 
   const getRoleBadge = (role: string) => {
     switch (role) {
@@ -127,17 +116,12 @@ export const MembersPage: React.FC<MembersPageProps> = ({
         </div>
 
         <div className="header-actions-row">
-          {!isCurrentUserMember && currentOrg && currentUser && (
-            <button className="btn-secondary" onClick={handleSelfJoin}>
-              <Users size={16} />
-              <span>Join this Org</span>
+          {canManageMembers && (
+            <button className="btn-primary" onClick={() => setShowAddModal(true)}>
+              <UserPlus size={16} />
+              <span>Add Member</span>
             </button>
           )}
-
-          <button className="btn-primary" onClick={() => setShowAddModal(true)}>
-            <UserPlus size={16} />
-            <span>Add Member</span>
-          </button>
         </div>
       </div>
 
@@ -184,14 +168,16 @@ export const MembersPage: React.FC<MembersPageProps> = ({
                 </div>
 
                 <div className="td col-actions">
-                  <button
-                    className="btn-action-danger"
-                    onClick={() => handleRemoveMember(member.id, displayEmail)}
-                    title={isSelf ? 'Leave organization (Unjoin)' : 'Remove from org'}
-                  >
-                    {isSelf ? <LogOut size={14} /> : <UserX size={14} />}
-                    <span>{isSelf ? 'Leave (Unjoin)' : 'Remove'}</span>
-                  </button>
+                  {canManageMembers && (
+                    <button
+                      className="btn-action-danger"
+                      onClick={() => handleRemoveMember(member.id, displayEmail)}
+                      title={isSelf ? 'Remove yourself from this organization' : 'Remove from org'}
+                    >
+                      <UserX size={14} />
+                      <span>Remove</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

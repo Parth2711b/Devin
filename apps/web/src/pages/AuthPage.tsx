@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { KeyRound, Check, Copy, User, ShieldCheck, RefreshCw, GitPullRequest, FolderGit2, Building2 } from 'lucide-react';
-import { api } from '../api/client';
+import { Bot, KeyRound, Check, Copy, User, ShieldCheck, RefreshCw, GitPullRequest, FolderGit2, Building2 } from 'lucide-react';
+import { API_BASE, api } from '../api/client';
 import type { User as UserType, Organization } from '../api/client';
 
 interface AuthPageProps {
@@ -9,7 +9,7 @@ interface AuthPageProps {
   currentUserRole?: string | null;
   orgCount?: number;
   repoCount?: number;
-  onLoginSuccess: (user: UserType) => void;
+  onLoginSuccess: (user: UserType) => void | Promise<void>;
   onLogout: () => void;
 }
 
@@ -34,10 +34,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
     setLoginError(null);
     try {
       const data = await api.devLogin(email);
-      onLoginSuccess(data.user);
+      await onLoginSuccess(data.user);
       setEmailInput('');
-    } catch (err: any) {
-      setLoginError(err.message || 'Login failed');
+    } catch (err: unknown) {
+      setLoginError(err instanceof Error ? err.message : 'Login failed');
     } finally {
       setIsLoading(false);
     }
@@ -63,6 +63,65 @@ export const AuthPage: React.FC<AuthPageProps> = ({
         return 'role-pill role-viewer';
     }
   };
+
+  if (!currentUser) {
+    return (
+      <main className="auth-landing">
+        <section className="auth-landing-card">
+          <div className="auth-landing-brand">
+            <Bot size={26} />
+            <span>Devin</span>
+          </div>
+          <h1>Your AI teammate for software engineering</h1>
+          <p className="auth-landing-description">
+            Sign in to create or select an organization, manage projects, and work with Devin.
+            Organization owners assign member roles.
+          </p>
+
+          {loginError && (
+            <div className="auth-login-error" role="alert">
+              {loginError}
+            </div>
+          )}
+
+          <a href={`${API_BASE}/auth/github`} className="btn-github-oauth">
+            <GitPullRequest size={18} />
+            <span>Sign in with GitHub</span>
+          </a>
+
+          {import.meta.env.DEV && (
+            <>
+              <div className="divider-h my-4" />
+              <p className="auth-dev-login-label">Local development sign-in</p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (emailInput.trim()) void handleDevLogin(emailInput.trim());
+                }}
+                className="custom-login-form"
+              >
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  required
+                  disabled={isLoading}
+                />
+                <button type="submit" className="btn-primary" disabled={isLoading}>
+                  {isLoading ? <RefreshCw size={14} className="animate-spin" /> : 'Continue'}
+                </button>
+              </form>
+            </>
+          )}
+
+          <p className="auth-landing-footer">
+            GitHub sign-in requires OAuth credentials in the API environment.
+          </p>
+        </section>
+      </main>
+    );
+  }
 
   return (
     <div className="page-container">
@@ -169,15 +228,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({
           </button>
         </div>
 
-        {/* Quick Dev Login Card */}
-        <div className="auth-card">
+        {import.meta.env.DEV && <div className="auth-card">
           <div className="auth-card-header">
             <KeyRound size={20} className="text-cyan" />
             <h3>Switch Account / Dev Login</h3>
           </div>
 
           <p className="auth-card-text">
-            Instant passwordless dev login for testing roles and multi-user collaboration:
+            Local-only identities for testing. Organization owners assign member roles.
           </p>
 
           {loginError && (
@@ -194,39 +252,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             </div>
           )}
 
-          <div className="quick-switch-buttons">
-            <button
-              className="btn-quick-user"
-              onClick={() => handleDevLogin('parth@example.com')}
-              disabled={isLoading}
-            >
-              <span className="quick-email">parth@example.com</span>
-              <span className="quick-role">Lead / Owner</span>
-            </button>
-
-            <button
-              className="btn-quick-user"
-              onClick={() => handleDevLogin('alice@example.com')}
-              disabled={isLoading}
-            >
-              <span className="quick-email">alice@example.com</span>
-              <span className="quick-role">Manager</span>
-            </button>
-
-            <button
-              className="btn-quick-user"
-              onClick={() => handleDevLogin('bob@example.com')}
-              disabled={isLoading}
-            >
-              <span className="quick-email">bob@example.com</span>
-              <span className="quick-role">Developer</span>
-            </button>
-          </div>
-
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (emailInput.trim()) handleDevLogin(emailInput.trim());
+              if (emailInput.trim()) void handleDevLogin(emailInput.trim());
             }}
             className="custom-login-form"
           >
@@ -236,23 +265,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               required
+              disabled={isLoading}
             />
             <button type="submit" className="btn-primary" disabled={isLoading}>
               {isLoading ? <RefreshCw size={14} className="animate-spin" /> : 'Log In'}
             </button>
           </form>
-
-          <div className="divider-h my-4"></div>
-
-          {/* GitHub OAuth Button */}
-          <a
-            href="http://localhost:3000/auth/github"
-            className="btn-github-oauth"
-          >
-            <GitPullRequest size={18} />
-            <span>Connect with GitHub</span>
-          </a>
-        </div>
+        </div>}
       </div>
     </div>
   );

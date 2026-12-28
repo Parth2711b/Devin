@@ -96,11 +96,14 @@ Ensure `apps/api/.env` has your valid API key:
 ```env
 DATABASE_URL="postgresql://root:password@localhost:5432/ai_agent_platform"
 PORT=3000
-JWT_SECRET="dev-secret-change-me"
+FRONTEND_URL="http://localhost:5180"
+JWT_SECRET="replace-with-a-private-random-secret"
+ENABLE_DEV_LOGIN=true
 GEMINI_API_KEY="your-gemini-api-key"
 AI_MODEL="gemini-3.8-flash"
 AGENT_MAX_STEPS=15
 ```
+`ENABLE_DEV_LOGIN` is for local development only; disable it in production. GitHub sign-in additionally requires valid `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` OAuth credentials, with the callback URL set to `http://localhost:3000/auth/github/callback`.
 
 ---
 

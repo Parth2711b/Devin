@@ -97,13 +97,23 @@ export interface GitPushResponse {
   stderr?: string;
 }
 
-const API_BASE = (import.meta as any).env?.VITE_API_BASE ?? 'http://localhost:3000';
+export const API_BASE = (import.meta as any).env?.VITE_API_BASE ?? 'http://localhost:3000';
 
 class ApiClient {
   private token: string | null = null;
 
   constructor() {
-    this.token = localStorage.getItem('devin_token');
+    const oauthToken = new URLSearchParams(window.location.hash.slice(1)).get('access_token');
+    if (oauthToken) {
+      this.setToken(oauthToken);
+      window.history.replaceState(
+        null,
+        document.title,
+        `${window.location.pathname}${window.location.search}`,
+      );
+    } else {
+      this.token = localStorage.getItem('devin_token');
+    }
   }
 
   setToken(token: string) {

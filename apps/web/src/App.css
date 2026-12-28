@@ -2107,6 +2107,90 @@
 /* ==========================================================================
    AUTH PAGE
    ========================================================================== */
+.auth-shell,
+.auth-loading-screen {
+  width: 100vw;
+  min-height: 100vh;
+  background: var(--bg-canvas);
+}
+
+.auth-loading-screen {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+
+.auth-landing {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-landing-card {
+  width: min(440px, 100%);
+  padding: 36px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.auth-landing-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 28px;
+  color: var(--text-primary);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.auth-landing-brand svg {
+  color: var(--accent-indigo);
+}
+
+.auth-landing-card h1 {
+  margin-bottom: 10px;
+  color: var(--text-primary);
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+
+.auth-landing-description,
+.auth-landing-footer {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.auth-landing-description {
+  margin-bottom: 24px;
+}
+
+.auth-landing-footer {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 11px;
+}
+
+.auth-dev-login-label {
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.auth-login-error {
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  font-size: 12px;
+}
+
 .auth-layout-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2305,4 +2389,14 @@
 .btn-github-oauth:hover {
   background: #27272a;
   border-color: #3f3f46;
+}
+
+@media (max-width: 520px) {
+  .auth-landing-card {
+    padding: 26px 20px;
+  }
+
+  .auth-landing-card h1 {
+    font-size: 23px;
+  }
 }
