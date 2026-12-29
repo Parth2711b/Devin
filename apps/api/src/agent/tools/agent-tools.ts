@@ -39,14 +39,42 @@ export function createAgentTools(
             },
         }),
 
+        edit_file: tool({
+            description: 'Change part of an existing file. Replaces one exact piece of text and keeps everything else. Use this for every change to an existing file.',
+            inputSchema: z.object({
+                path: z.string().describe('Relative path to the file'),
+                oldText: z.string().min(1).describe('Exact text to replace, copied from read_file. It must appear only once'),
+                newText: z.string().describe('Replacement text'),
+            }),
+            execute: async ({ path, oldText, newText }) => {
+                try {
+                    const content = await sandbox.readFile(path);
+                    const count = content.split(oldText).length - 1;
+                    if (count !== 1) {
+                        return { error: `oldText was found ${count} times. Read the file and give text that appears exactly once.` };
+                    }
+                    const { diff } = await sandbox.writeFile(path, content.replace(oldText, () => newText));
+                    await fileChangesService.create(sessionId, { filePath: path, diff, status: 'COMMITTED' as any });
+                    return { success: true, message: `File ${path} edited` };
+                } catch (err: any) {
+                    return { error: `Failed to edit file: ${err.message}` };
+                }
+            },
+        }),
+
         write_file: tool({
-            description: 'Create or update a file in the workspace',
+            description: 'Create a new file. For an existing file use edit_file.',
             inputSchema: z.object({
                 path: z.string().describe('Relative path to the file'),
                 content: z.string().describe('The complete file content to write'),
+                overwrite: z.boolean().optional().describe('Set true only if the user asked to rebuild this whole file'),
             }),
-            execute: async ({ path, content }) => {
+            execute: async ({ path, content, overwrite }) => {
                 try {
+                    const exists = await sandbox.readFile(path).then(() => true, () => false);
+                    if (exists && !overwrite) {
+                        return { error: `${path} already exists. Use edit_file to change only what was asked.` };
+                    }
                     const { diff } = await sandbox.writeFile(path, content);
                     await fileChangesService.create(sessionId, {
                         filePath: path,
