@@ -1,3 +1,4 @@
+import { FileTree } from './FileTree';
 import { DesignPanel } from './DesignPanel';
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useState, useEffect } from 'react';
@@ -492,13 +493,13 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                   <p>Send a prompt to Devin to create and manage project files.</p>
                 </div>
               ) : (
-                Array.from(new Set(fileChanges.map((f) => f.filePath))).map((path, idx) => (
-                  <div key={idx} className="tree-file-node">
-                    <FileCode size={16} className="tree-icon" />
-                    <span className="tree-name font-mono">{path}</span>
-                    <span className="tree-meta">Created in sandbox</span>
-                  </div>
-                ))
+                <FileTree
+                  paths={Array.from(new Set(fileChanges.map((f) => f.filePath)))}
+                  onOpen={(path) => {
+                    setSelectedFileChange([...fileChanges].reverse().find((f) => f.filePath === path) ?? null);
+                    setActiveTab('diff');
+                  }}
+                />
               )}
             </div>
           </div>
