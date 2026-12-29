@@ -1,3 +1,4 @@
+import { DesignPanel } from './DesignPanel';
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useState, useEffect } from 'react';
 import {
@@ -38,7 +39,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   currentProject,
   currentUser,
 }) => {
-  const [activeTab, setActiveTab] = useState<'diff' | 'terminal' | 'preview' | 'files'>('preview');
+  const [activeTab, setActiveTab] = useState<'diff' | 'terminal' | 'preview' | 'files' | 'design'>('preview');
   const [selectedFileChange, setSelectedFileChange] = useState<FileChange | null>(null);
   const [copied, setCopied] = useState(false);
   const [previewKey, setPreviewKey] = useState(Date.now());
@@ -241,6 +242,11 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             <span>Workspace Files</span>
             {activeTab === 'files' && <motion.span layoutId="tab-line" className="tab-line" />}
           </button>
+
+          <button className={`tab-btn ${activeTab === 'design' ? 'active' : ''}`} onClick={() => setActiveTab('design')}>
+            <span>Design</span>
+            {activeTab === 'design' && <motion.span layoutId="tab-line" className="tab-line" />}
+          </button>
         </div>
 
         {/* GitHub Push Action Button */}
@@ -267,6 +273,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       </div>
 
       {/* Tab Content: Live Browser Preview */}
+      {activeTab === 'design' && <DesignPanel key={sessionId} sessionId={sessionId} />}
       {activeTab === 'preview' && (
         <div className="tab-content preview-tab-content">
           <div className="browser-mockup">

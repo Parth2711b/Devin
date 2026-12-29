@@ -1,3 +1,11 @@
+.design-tab { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.design-bar, .design-row { display: flex; gap: 8px; align-items: center; }
+.design-bar { padding: 8px 12px; }
+.design-canvas { flex: 1; min-height: 320px; }
+.design-ask { padding: 8px 12px 56px; display: flex; flex-direction: column; gap: 8px; }
+.design-row input { flex: 1; padding: 8px 10px; background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-hover); border-radius: 8px; }
+.design-answer { max-height: 160px; overflow: auto; white-space: pre-wrap; margin: 0; }
+
 /* Command-style theme, loaded after App.css */
 :root {
   --bg-canvas: #0b0b0d; --bg-panel: #141416; --bg-subtle: #1b1b1e;
