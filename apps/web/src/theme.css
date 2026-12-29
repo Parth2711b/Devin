@@ -97,3 +97,9 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .email-login { display: flex; flex-direction: column; gap: 10px; }
 .email-login input { padding: 10px 12px; background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-hover); border-radius: 8px; }
 .email-login button { justify-content: center; min-height: 36px; }
+
+.file-tree { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 13px; }
+.file-tree .file-tree { margin-left: 13px; padding-left: 8px; border-left: 1px solid var(--border-hover); }
+.file-tree button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; background: transparent; border: 0; border-radius: 6px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.file-tree button:hover { background: var(--bg-hover); }
+.file-tree-file { margin-left: 20px; color: var(--text-muted); }
