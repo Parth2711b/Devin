@@ -43,7 +43,7 @@ export class AccessGuard implements CanActivate {
         if (!orgId) return true;
 
         const member = await db.Membership.first({ userId, organizationId: orgId });
-        console.log('GUARD', { userId, route, orgId, member });
+        
         if (!member) return deny();
 
         if (params.memberId && !(await db.Membership.first({ id: params.memberId, organizationId: orgId }))) deny();
