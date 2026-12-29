@@ -101,6 +101,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <button
               key={item.id}
+              title={item.label}
+              aria-label={item.label}
               className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
             >

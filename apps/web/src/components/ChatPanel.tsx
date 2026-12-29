@@ -266,7 +266,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
               const isExpanded = expandedTrace[msg.id] ?? false;
 
               return (
-                <div key={msg.id} className={`message-item message-${msg.role.toLowerCase()}`}>
+                <div key={msg.id} className={`message-item message-${msg.role.toLowerCase()} ${msg.summaryText.startsWith('Executing:') ? 'message-step' : ''}`}>
                   <div className="message-header">
                     <div className="message-author">
                       <div className={`avatar-icon avatar-${msg.role.toLowerCase()}`}>

@@ -45,3 +45,43 @@ button:active:not(:disabled) { transform: scale(0.97); }
 .tab-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); }
 .org-card, input, select, textarea { transition: border-color 150ms, background-color 150ms; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Layout cleanup */
+/* Icon rail */
+.devin-sidebar, aside:has(.sidebar-nav) { width: 64px !important; min-width: 64px !important; }
+.sidebar-context-card, .sidebar-nav .nav-label, .sidebar-nav .nav-badge, .sidebar-nav .nav-counter,
+.sidebar-nav-item > svg:not(.nav-icon), .sidebar-brand > :not(:first-child), .sidebar-footer > * > :not(:first-child):not(button) { display: none !important; }
+.sidebar-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
+.sidebar-brand { justify-content: center; }
+.sidebar-footer { padding: 8px 4px; }
+
+/* Slim header: hide things already shown elsewhere */
+.devin-header { flex-wrap: nowrap; gap: 12px; }
+.devin-header .header-left, .devin-header .header-right { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
+.devin-header .logo-badge, .devin-header .divider-v, .devin-header .repo-count-pill, .devin-header .role-pill,
+.devin-header .user-profile-badge, .devin-header .selector-group > label, .devin-header .selector-group > button { display: none; }
+.devin-header select { max-width: 180px; text-overflow: ellipsis; }
+
+/* Calmer chat */
+.messages-list { gap: 12px; }
+.message-step { padding: 2px 10px; background: transparent; border: 0; border-left: 2px solid var(--border-hover); font-size: 12px; color: var(--text-muted); }
+.message-step .message-header { display: none; }
+.message-step > :not(.message-body) { display: none; }
+.message-step + .message-step { margin-top: -8px; }
+.message-text { line-height: 1.6; }
+
+/* Layout fixes */
+.message-item.message-step { padding: 2px 10px; border-width: 0 0 0 2px; border-radius: 0; }
+.message-step .message-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.message-step .message-text, .message-step .message-text * { margin: 0; font-size: 12px; }
+.message-step .trace-accordion { margin: 0; padding: 0; border: 0; }
+.message-step .trace-accordion:has(.trace-details) { flex-basis: 100%; }
+.message-step .trace-toggle-btn { padding: 2px 4px; }
+.message-step .trace-toggle-btn span { display: none; }
+
+.sidebar-footer { padding: 8px 6px !important; }
+.sidebar-footer > * { flex-direction: column; gap: 8px; padding: 6px 0 !important; justify-content: center; }
+.sidebar-footer button { margin: 0 !important; }
+
+.devin-header .selector-group > button { display: none !important; }
+.running-bubble button { display: none; }
