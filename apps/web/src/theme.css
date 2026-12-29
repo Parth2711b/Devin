@@ -93,3 +93,7 @@ button:active:not(:disabled) { transform: scale(0.97); }
 
 .devin-header .selector-group > button { display: none !important; }
 .running-bubble button { display: none; }
+
+.email-login { display: flex; flex-direction: column; gap: 10px; }
+.email-login input { padding: 10px 12px; background: var(--bg-subtle); color: var(--text-primary); border: 1px solid var(--border-hover); border-radius: 8px; }
+.email-login button { justify-content: center; min-height: 36px; }

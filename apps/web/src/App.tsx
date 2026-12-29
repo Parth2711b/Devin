@@ -86,7 +86,11 @@ export const App: React.FC = () => {
       return;
     }
 
-    const project = fetchedProjects[0];
+    const project = fetchedProjects.find((p) => p.id === sessionStorage.getItem('devin.project'));
+    if (!project) {
+      setCurrentPage('projects');
+      return;
+    }
     setCurrentProject(project);
     const fetchedSessions = await api.getSessions(project.id);
     setSessions(fetchedSessions);
@@ -308,6 +312,10 @@ export const App: React.FC = () => {
     sessionStorage.setItem('devin.page', currentPage);
   }, [isAuthResolved, currentUser, currentPage, pageRestored, savedPage]);
 
+  useEffect(() => {
+    if (currentProject) sessionStorage.setItem('devin.project', currentProject.id);
+  }, [currentProject]);
+
   // 10. Create new session
   const handleNewSession = async () => {
     if (!currentProject) return;
@@ -401,6 +409,8 @@ export const App: React.FC = () => {
 
   const handleLogout = () => {
     api.clearToken();
+    sessionStorage.removeItem('devin.project');
+    sessionStorage.removeItem('devin.page');
     setCurrentUser(null);
     setCurrentUserRole('VIEWER');
     setOrgs([]);

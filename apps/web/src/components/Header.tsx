@@ -134,6 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
                 if (proj) onSelectProject(proj);
               }}
             >
+              {!currentProject && projects.length > 0 && <option value="">Select project</option>}
               {projects.length === 0 ? (
                 <option value="">No projects found</option>
               ) : (

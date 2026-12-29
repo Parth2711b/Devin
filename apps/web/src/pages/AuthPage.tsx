@@ -1,3 +1,4 @@
+import { EmailLogin } from '../components/EmailLogin';
 import React, { useState } from 'react';
 import { Bot, KeyRound, Check, Copy, User, ShieldCheck, RefreshCw, GitPullRequest, FolderGit2, Building2 } from 'lucide-react';
 import { API_BASE, api } from '../api/client';
@@ -89,34 +90,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({
             <span>Sign in with GitHub</span>
           </a>
 
-          {import.meta.env.DEV && (
-            <>
-              <div className="divider-h my-4" />
-              <p className="auth-dev-login-label">Local development sign-in</p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (emailInput.trim()) void handleDevLogin(emailInput.trim());
-                }}
-                className="custom-login-form"
-              >
-                <input
-                  type="email"
-                  placeholder="you@example.com"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  required
-                  disabled={isLoading}
-                />
-                <button type="submit" className="btn-primary" disabled={isLoading}>
-                  {isLoading ? <RefreshCw size={14} className="animate-spin" /> : 'Continue'}
-                </button>
-              </form>
-            </>
-          )}
+          <div className="divider-h my-4" />
+          <EmailLogin onLoginSuccess={onLoginSuccess} />
 
           <p className="auth-landing-footer">
-            GitHub sign-in requires OAuth credentials in the API environment.
+            GitHub is recommended if you want to push your code.
           </p>
         </section>
       </main>

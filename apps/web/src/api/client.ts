@@ -310,6 +310,12 @@ class ApiClient {
     return this.request<T>(`/sessions/${sessionId}/design${path}`, options);
   }
 
+  async auth(path: 'login' | 'signup', body: object) {
+    const res = await this.request<{ access_token?: string; user?: User; message?: string }>(`/auth/${path}`, { method: 'POST', body: JSON.stringify(body) });
+    if (res.access_token) this.setToken(res.access_token);
+    return res;
+  }
+
   async getGitStatus(sessionId: string): Promise<GitStatus> {
     return this.request<GitStatus>(`/sessions/${sessionId}/git/status`);
   }
