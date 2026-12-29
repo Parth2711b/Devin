@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState } from 'react';
 import {
   FolderGit2,
@@ -257,8 +258,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
       )}
 
       {/* Create Project Modal */}
-      {showCreateModal && (
-        <div className="modal-backdrop">
+      <AnimatePresence>{showCreateModal && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
           <div className="modal-card">
             <h2 className="modal-title">Create New Project</h2>
             <p className="modal-subtitle">
@@ -348,12 +349,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
 
       {/* Environment Secrets Modal */}
-      {envModalProject && (
-        <div className="modal-backdrop">
+      <AnimatePresence>{envModalProject && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
           <div className="modal-card modal-wide">
             <h2 className="modal-title">
               Environment Variables — {envModalProject.name}
@@ -431,8 +432,8 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 };

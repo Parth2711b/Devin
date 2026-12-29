@@ -11,12 +11,15 @@ import { AuthPage } from './pages/AuthPage';
 import { api } from './api/client';
 import type { Organization, Project, Session, Message, FileChange, User } from './api/client';
 import './App.css';
+import { CommandMenu } from './components/CommandMenu';
 
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
 export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<PageId>('auth');
+  const [savedPage] = useState(() => sessionStorage.getItem('devin.page') as PageId | null);
+  const [pageRestored, setPageRestored] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [currentUserRole, setCurrentUserRole] = useState<string>('VIEWER');
 
@@ -295,6 +298,16 @@ export const App: React.FC = () => {
     loadSessionData(sess.id);
   };
 
+  useEffect(() => {
+    if (!isAuthResolved || !currentUser) return;
+    if (!pageRestored) {
+      setPageRestored(true);
+      if (savedPage && savedPage !== 'auth') setCurrentPage(savedPage);
+      return;
+    }
+    sessionStorage.setItem('devin.page', currentPage);
+  }, [isAuthResolved, currentUser, currentPage, pageRestored, savedPage]);
+
   // 10. Create new session
   const handleNewSession = async () => {
     if (!currentProject) return;
@@ -446,6 +459,8 @@ export const App: React.FC = () => {
           <button onClick={() => setErrorToast(null)}>×</button>
         </div>
       )}
+
+      <CommandMenu onNavigate={(page) => setCurrentPage(page)} onNewSession={handleNewSession} />
 
       {/* Primary Sidebar Navigation */}
       <Sidebar

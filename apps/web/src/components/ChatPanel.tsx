@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Send,
@@ -291,8 +292,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                           <span>Tool Actions ({msg.rawTrace?.toolCalls?.length || 0})</span>
                         </button>
 
-                        {isExpanded && (
-                          <div className="trace-details">
+                        <AnimatePresence initial={false}>{isExpanded && (
+                          <motion.div className="trace-details" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} style={{ overflow: 'hidden' }}>
                             {msg.rawTrace?.toolCalls?.map((call: any, idx: number) => (
                               <div key={idx} className="tool-call-block">
                                 <div className="tool-call-header">
@@ -302,8 +303,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                                 <pre className="tool-args">{JSON.stringify(call.args, null, 2)}</pre>
                               </div>
                             ))}
-                          </div>
-                        )}
+                          </motion.div>
+                        )}</AnimatePresence>
                       </div>
                     )}
                   </div>

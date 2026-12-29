@@ -1,3 +1,4 @@
+import { motion } from 'motion/react';
 import React from 'react';
 import {
   Bot,
@@ -103,6 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`sidebar-nav-item ${isActive ? 'active' : ''}`}
               onClick={() => onNavigate(item.id)}
             >
+              {isActive && <motion.span layoutId="nav-pill" className="nav-pill" />}
               <Icon size={18} className="nav-icon" />
               <span className="nav-label">{item.label}</span>
               {item.badge && <span className="nav-badge">{item.badge}</span>}

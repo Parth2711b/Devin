@@ -1,0 +1,47 @@
+/* Command-style theme, loaded after App.css */
+:root {
+  --bg-canvas: #0b0b0d; --bg-panel: #141416; --bg-subtle: #1b1b1e;
+  --bg-hover: #232327; --bg-active: #2a2a2e;
+  --border-subtle: #27272c; --border-hover: #3c3c42; --border-active: #ff6359;
+  --text-primary: #f4f4f6; --text-secondary: #b4b4bd; --text-muted: #8f8f97;
+  --accent: #ff6359;
+  --radius-xs: 6px; --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px;
+}
+.btn-primary, .btn-send, .btn-launch-devin { background: var(--accent); border: 1px solid var(--accent); color: #1c0503; font-weight: 600; }
+.btn-primary:hover:not(:disabled), .btn-send:hover:not(:disabled), .btn-launch-devin:hover { background: #ff7d74; color: #1c0503; }
+button { transition: background-color 150ms, border-color 150ms, transform 100ms; }
+button:active:not(:disabled) { transform: scale(0.97); }
+.sidebar-nav-item.active { background: var(--bg-active); }
+.tab-btn.active { box-shadow: inset 0 -2px 0 var(--accent); }
+.project-card { transition: border-color 150ms, transform 150ms; }
+.project-card:hover { transform: translateY(-2px); border-color: var(--border-hover); }
+.project-card-active { border-color: var(--accent); }
+.message-item, .tool-call-block, .trace-details { animation: slideIn 180ms ease-out; }
+.running-bubble { animation: slideIn 180ms ease-out, breathe 1.6s ease-in-out 180ms infinite; }
+.tab-content { animation: fadeOnly 160ms ease-out; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cmd-trigger { position: fixed; right: 16px; bottom: 14px; z-index: 50; display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: var(--bg-subtle); color: var(--text-secondary); border: 1px solid var(--border-hover); border-radius: 10px; cursor: pointer; }
+.cmd-trigger kbd { padding: 1px 6px; border-radius: 5px; background: var(--bg-active); font: inherit; font-size: 12px; }
+.cmd-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 14vh; }
+.cmd-panel { width: min(560px, 92vw); padding: 8px; background: var(--bg-panel); border: 1px solid var(--border-hover); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); animation: popIn 160ms ease-out; }
+.cmd-panel input { width: 100%; padding: 12px; margin-bottom: 6px; background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); color: var(--text-primary); font-size: 15px; outline: none; }
+.cmd-item { display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; background: transparent; border: 0; border-radius: 8px; color: var(--text-primary); text-align: left; cursor: pointer; }
+.cmd-item.selected { background: var(--bg-active); box-shadow: inset 2px 0 0 var(--accent); }
+.cmd-empty { padding: 12px; color: var(--text-muted); }
+
+@keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes breathe { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Transitions */
+.page-container, .devin-workspace-layout { animation: pageIn 200ms ease-out; }
+.sidebar-nav-item, .tab-btn, .cmd-item { position: relative; isolation: isolate; }
+.sidebar-nav-item.active, .cmd-item.selected { background: transparent; box-shadow: none; }
+.tab-btn.active { box-shadow: none; }
+.nav-pill, .cmd-pill { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--bg-active); box-shadow: inset 2px 0 0 var(--accent); }
+.tab-line { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); }
+.org-card, input, select, textarea { transition: border-color 150ms, background-color 150ms; }
+@keyframes pageIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
