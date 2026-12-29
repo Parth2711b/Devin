@@ -2,6 +2,7 @@ import { Body, Controller, Get, NotFoundException, Post, Req, Res, UseGuards } f
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './auth.guard.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller('auth')
 export class AuthController {
@@ -26,7 +27,7 @@ export class AuthController {
 
     // Step 3: Frontend token bhejta hai → user profile milta hai
     @Get('me')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, AccessGuard)
     async getMe(@Req() req: any) {
         return this.authService.getProfile(req.user.sub);
     }

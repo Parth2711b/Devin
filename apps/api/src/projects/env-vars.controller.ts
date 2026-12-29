@@ -2,9 +2,10 @@ import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/c
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { EnvVarsService } from './env-vars.service.js';
 import { CreateEnvVarDto } from './dto/create-env-var.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller('projects/:projectId/env-vars')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class EnvVarsController {
     constructor(private readonly envVarsService: EnvVarsService) { }
 

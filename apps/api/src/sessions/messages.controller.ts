@@ -2,9 +2,10 @@ import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { MessagesService } from './messages.service.js';
 import { CreateMessageDto } from './dto/create-message.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller('sessions/:sessionId/messages')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class MessagesController {
     constructor(private readonly messagesService: MessagesService) { }
 

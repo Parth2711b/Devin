@@ -1,12 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { exec } from 'node:child_process';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { execFile } from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { promisify } from 'node:util';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SessionsService } from './sessions.service.js';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export interface GitStatusResult {
     isGitRepo: boolean;
@@ -48,12 +48,19 @@ export class GitService {
         return path.resolve(process.cwd(), 'workspaces', sessionId);
     }
 
-    private async runGitCommand(workspaceDir: string, cmd: string): Promise<{ stdout: string; stderr: string; exitCode: number }> {
+    private async runGitCommand(workspaceDir: string, args: string[], extraEnv: Record<string, string> = {}): Promise<{ stdout: string; stderr: string; exitCode: number }> {
         try {
-            const { stdout, stderr } = await execAsync(cmd, {
+            const { stdout, stderr } = await execFileAsync('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
                 cwd: workspaceDir,
                 timeout: 30000,
-                env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+                env: {
+                    PATH: process.env['PATH'],
+                    HOME: process.env['HOME'],
+                    SystemRoot: process.env['SystemRoot'],
+                    CI: 'true',
+                    GIT_TERMINAL_PROMPT: '0',
+                    ...extraEnv,
+                },
             });
             return { stdout: stdout.trim(), stderr: stderr.trim(), exitCode: 0 };
         } catch (error: any) {
@@ -102,13 +109,13 @@ export class GitService {
 
         // Get current branch
         let branch = 'main';
-        const branchRes = await this.runGitCommand(workspaceDir, 'git branch --show-current');
+        const branchRes = await this.runGitCommand(workspaceDir, ['branch', '--show-current']);
         if (branchRes.exitCode === 0 && branchRes.stdout) {
             branch = branchRes.stdout;
         }
 
         // Get uncommitted files
-        const statusRes = await this.runGitCommand(workspaceDir, 'git status --porcelain');
+        const statusRes = await this.runGitCommand(workspaceDir, ['status', '--porcelain']);
         const uncommittedFiles: Array<{ path: string; status: string }> = [];
         if (statusRes.stdout) {
             const lines = statusRes.stdout.split('\n').filter(Boolean);
@@ -120,7 +127,7 @@ export class GitService {
         }
 
         // Get recent commits
-        const logRes = await this.runGitCommand(workspaceDir, 'git log -n 5 --oneline');
+        const logRes = await this.runGitCommand(workspaceDir, ['log', '-n', '5', '--oneline']);
         const recentCommits: Array<{ hash: string; message: string }> = [];
         if (logRes.exitCode === 0 && logRes.stdout) {
             const logLines = logRes.stdout.split('\n').filter(Boolean);
@@ -133,7 +140,7 @@ export class GitService {
         }
 
         // Get remote origin URL
-        const remoteRes = await this.runGitCommand(workspaceDir, 'git remote get-url origin');
+        const remoteRes = await this.runGitCommand(workspaceDir, ['remote', 'get-url', 'origin']);
         let remoteUrl: string | null = null;
         if (remoteRes.exitCode === 0 && remoteRes.stdout) {
             remoteUrl = remoteRes.stdout;
@@ -161,6 +168,9 @@ export class GitService {
         await fs.mkdir(workspaceDir, { recursive: true });
 
         const branch = options.branch || 'main';
+        if (!/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(branch)) {
+            throw new BadRequestException('Invalid branch name');
+        }
         const authorName = options.authorName || 'Devin AI';
         const authorEmail = options.authorEmail || 'devin@ai-agent.local';
         const commitMsg = options.commitMessage || `Devin AI Session updates (${new Date().toISOString()})`;
@@ -176,36 +186,36 @@ export class GitService {
         }
 
         if (!isGitRepo) {
-            await this.runGitCommand(workspaceDir, 'git init');
+            await this.runGitCommand(workspaceDir, ['init']);
         }
 
         // 2. Configure Git author
-        await this.runGitCommand(workspaceDir, `git config user.name "${authorName}"`);
-        await this.runGitCommand(workspaceDir, `git config user.email "${authorEmail}"`);
+        await this.runGitCommand(workspaceDir, ['config', 'user.name', authorName]);
+        await this.runGitCommand(workspaceDir, ['config', 'user.email', authorEmail]);
 
         // 3. Stage changes
-        await this.runGitCommand(workspaceDir, 'git add -A');
+        await this.runGitCommand(workspaceDir, ['add', '-A']);
 
         // 4. Commit changes
         let commitHash = '';
         const commitRes = await this.runGitCommand(
             workspaceDir,
-            `git commit -m "${commitMsg.replace(/"/g, '\\"')}"`,
+            ['commit', '-m', commitMsg],
         );
 
         if (commitRes.exitCode === 0) {
-            const hashRes = await this.runGitCommand(workspaceDir, 'git rev-parse --short HEAD');
+            const hashRes = await this.runGitCommand(workspaceDir, ['rev-parse', '--short', 'HEAD']);
             commitHash = hashRes.stdout;
         } else {
             // Check if there was simply nothing to commit
-            const hashRes = await this.runGitCommand(workspaceDir, 'git rev-parse --short HEAD');
+            const hashRes = await this.runGitCommand(workspaceDir, ['rev-parse', '--short', 'HEAD']);
             if (hashRes.exitCode === 0) {
                 commitHash = hashRes.stdout;
             }
         }
 
         // 5. Ensure branch is set
-        await this.runGitCommand(workspaceDir, `git branch -M "${branch}"`);
+        await this.runGitCommand(workspaceDir, ['branch', '-M', branch]);
 
         // 6. Handle remote URL
         let targetRemote = options.remoteUrl || project?.repositoryUrl || null;
@@ -221,15 +231,20 @@ export class GitService {
         }
 
         // If GitHub token is provided, embed token into HTTPS remote URL for authenticated push
-        let authenticatedUrl = targetRemote;
+        const authEnv: Record<string, string> = {};
         if (options.githubToken) {
-            const cleanUrl = targetRemote.replace(/^https?:\/\/[^@]+@/, 'https://');
-            authenticatedUrl = cleanUrl.replace(/^https:\/\//, `https://${options.githubToken}@`);
+            if (!targetRemote.startsWith('https://github.com/')) {
+                throw new BadRequestException('A token can only be used with https://github.com/ URLs');
+            }
+            const basic = Buffer.from(`x-access-token:${options.githubToken}`).toString('base64');
+            authEnv['GIT_CONFIG_COUNT'] = '1';
+            authEnv['GIT_CONFIG_KEY_0'] = 'http.https://github.com/.extraHeader';
+            authEnv['GIT_CONFIG_VALUE_0'] = `Authorization: Basic ${basic}`;
         }
 
         // Set remote origin
-        await this.runGitCommand(workspaceDir, 'git remote remove origin');
-        const addRemoteRes = await this.runGitCommand(workspaceDir, `git remote add origin "${authenticatedUrl}"`);
+        await this.runGitCommand(workspaceDir, ['remote', 'remove', 'origin']);
+        const addRemoteRes = await this.runGitCommand(workspaceDir, ['remote', 'add', 'origin', targetRemote]);
         if (addRemoteRes.exitCode !== 0) {
             return {
                 success: false,
@@ -245,7 +260,8 @@ export class GitService {
         // 7. Push to remote
         const pushRes = await this.runGitCommand(
             workspaceDir,
-            `git push -u origin "${branch}"`,
+            ['push', '-u', 'origin', branch],
+            authEnv,
         );
 
         // Sanitize output to prevent leaking token

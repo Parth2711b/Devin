@@ -1,10 +1,11 @@
+import { AccessGuard } from '../auth/access.guard.js';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { MembershipsService } from './memberships.service.js';
 import { AddMemberDto } from './dto/add-member.dto.js';
 
 @Controller('orgs/:orgId/members')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class MembershipsController {
     constructor(private readonly membershipsService: MembershipsService) { }
 

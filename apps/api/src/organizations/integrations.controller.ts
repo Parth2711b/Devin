@@ -2,9 +2,10 @@ import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/c
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { IntegrationsService } from './integrations.service.js';
 import { CreateIntegrationDto } from './dto/create-integration.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller('orgs/:orgId/integrations')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class IntegrationsController {
     constructor(private readonly integrationsService: IntegrationsService) { }
 

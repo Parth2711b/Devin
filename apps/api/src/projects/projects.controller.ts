@@ -2,10 +2,11 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@n
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 
 @Controller()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class ProjectsController {
     constructor(private readonly projectsService: ProjectsService) { }
 

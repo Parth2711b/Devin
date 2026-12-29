@@ -3,6 +3,7 @@ import { IsNotEmpty, IsString } from 'class-validator';
 import { AccessService } from '../auth/auth.service.js';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { AgentService } from './agent.service.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 export class PromptDto {
     @IsString()
@@ -11,7 +12,7 @@ export class PromptDto {
 }
 
 @Controller('sessions/:sessionId/prompt')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class AgentController {
     constructor(
         private readonly agentService: AgentService,
