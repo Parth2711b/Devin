@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState, useEffect } from 'react';
 import { Users, UserPlus, UserX, CheckCircle } from 'lucide-react';
 import { api } from '../api/client';
@@ -186,8 +187,8 @@ export const MembersPage: React.FC<MembersPageProps> = ({
       </div>
 
       {/* Add Member Modal */}
-      {showAddModal && (
-        <div className="modal-backdrop">
+      <AnimatePresence>{showAddModal && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
           <div className="modal-card">
             <h2 className="modal-title">Add Team Member</h2>
             <p className="modal-subtitle">
@@ -238,8 +239,8 @@ export const MembersPage: React.FC<MembersPageProps> = ({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 };

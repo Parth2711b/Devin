@@ -21,6 +21,11 @@ export class AuthService {
             .first();
 
         if (!user) {
+            const existing = await this.prisma.db.orm.public.User.first({ email });
+            if (existing) {
+                await this.prisma.db.orm.public.User.where({ id: existing.id }).update({ githubId, avatarUrl, updatedAt: Temporal.Now.instant() });
+                return { ...existing, githubId, avatarUrl };
+            }
             // Naya user create karo
             user = await this.prisma.db.orm.public.User.create({
                 email,

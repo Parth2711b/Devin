@@ -27,7 +27,7 @@ export class LocalSandbox implements ISandbox {
             const { stdout, stderr } = await execAsync(command, {
                 cwd: this.workspaceDir,
                 timeout: 30000,
-                env: { ...process.env, CI: 'true' },
+                env: { PATH: process.env.PATH, HOME: process.env.HOME, CI: 'true' },
             });
             return { stdout, stderr, exitCode: 0 };
         } catch (error: any) {
@@ -40,12 +40,12 @@ export class LocalSandbox implements ISandbox {
     }
 
     async readFile(filePath: string): Promise<string> {
-        const fullPath = path.resolve(this.workspaceDir, filePath);
+        const fullPath = this.safePath(filePath);
         return await fs.readFile(fullPath, 'utf-8');
     }
 
     async writeFile(filePath: string, content: string): Promise<{ diff: string }> {
-        const fullPath = path.resolve(this.workspaceDir, filePath);
+        const fullPath = this.safePath(filePath);
         await fs.mkdir(path.dirname(fullPath), { recursive: true });
 
         let oldContent = '';
@@ -68,5 +68,14 @@ export class LocalSandbox implements ISandbox {
         } catch {
             return [];
         }
+    }
+
+    private safePath(p: string): string {
+        const full = path.resolve(this.workspaceDir, p);
+        const rel = path.relative(this.workspaceDir, full);
+        if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
+            throw new Error('Path is outside the workspace');
+        }
+        return full;
     }
 }

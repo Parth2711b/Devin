@@ -1,10 +1,11 @@
+import { AccessGuard } from '../auth/access.guard.js';
 import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { SandboxTemplatesService } from './sandbox-templates.service.js';
 import { CreateSandboxTemplateDto } from './dto/create-template.dto.js';
 
 @Controller('projects/:projectId/templates')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class SandboxTemplatesController {
     constructor(private readonly templatesService: SandboxTemplatesService) { }
 

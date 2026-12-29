@@ -1,3 +1,5 @@
+import { DesignPanel } from './DesignPanel';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState, useEffect } from 'react';
 import {
   GitCommit,
@@ -37,7 +39,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
   currentProject,
   currentUser,
 }) => {
-  const [activeTab, setActiveTab] = useState<'diff' | 'terminal' | 'preview' | 'files'>('preview');
+  const [activeTab, setActiveTab] = useState<'diff' | 'terminal' | 'preview' | 'files' | 'design'>('preview');
   const [selectedFileChange, setSelectedFileChange] = useState<FileChange | null>(null);
   const [copied, setCopied] = useState(false);
   const [previewKey, setPreviewKey] = useState(Date.now());
@@ -209,6 +211,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           >
             <Globe size={15} className="text-emerald" />
             <span>Live Preview</span>
+            {activeTab === 'preview' && <motion.span layoutId="tab-line" className="tab-line" />}
           </button>
 
           <button
@@ -218,6 +221,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             <GitCommit size={15} />
             <span>Code Changes</span>
             {fileChanges.length > 0 && <span className="tab-counter">{fileChanges.length}</span>}
+            {activeTab === 'diff' && <motion.span layoutId="tab-line" className="tab-line" />}
           </button>
 
           <button
@@ -227,6 +231,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
             <Terminal size={15} />
             <span>Terminal</span>
             {commandTraces.length > 0 && <span className="tab-counter">{commandTraces.length}</span>}
+            {activeTab === 'terminal' && <motion.span layoutId="tab-line" className="tab-line" />}
           </button>
 
           <button
@@ -235,6 +240,12 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
           >
             <FolderTree size={15} />
             <span>Workspace Files</span>
+            {activeTab === 'files' && <motion.span layoutId="tab-line" className="tab-line" />}
+          </button>
+
+          <button className={`tab-btn ${activeTab === 'design' ? 'active' : ''}`} onClick={() => setActiveTab('design')}>
+            <span>Design</span>
+            {activeTab === 'design' && <motion.span layoutId="tab-line" className="tab-line" />}
           </button>
         </div>
 
@@ -262,6 +273,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       </div>
 
       {/* Tab Content: Live Browser Preview */}
+      {activeTab === 'design' && <DesignPanel key={sessionId} sessionId={sessionId} />}
       {activeTab === 'preview' && (
         <div className="tab-content preview-tab-content">
           <div className="browser-mockup">
@@ -494,8 +506,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
       )}
 
       {/* Git Push Modal */}
-      {showGitModal && (
-        <div className="modal-backdrop" onClick={() => setShowGitModal(false)}>
+      <AnimatePresence>{showGitModal && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={() => setShowGitModal(false)}>
           <div className="modal-dialog modal-wide" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -663,8 +675,8 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 };

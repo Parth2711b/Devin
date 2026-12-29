@@ -6,6 +6,8 @@ import { AccessService, AuthService } from './auth.service.js';
 import { JwtAuthGuard } from './auth.guard.js';
 import { GithubStrategy } from './strategies/github.strategy.js';
 
+import { PasswordService } from './password.service.js';
+
 @Module({
     imports: [
         PassportModule,
@@ -19,7 +21,7 @@ import { GithubStrategy } from './strategies/github.strategy.js';
         }),
     ],
     controllers: [AuthController],
-    providers: [AccessService, AuthService, GithubStrategy, JwtAuthGuard],
+    providers: [PasswordService, AccessService, AuthService, GithubStrategy, JwtAuthGuard],
     exports: [AccessService, AuthService, JwtAuthGuard],
 })
 export class AuthModule { }

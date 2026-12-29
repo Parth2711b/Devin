@@ -3,9 +3,10 @@ import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { SessionsService } from './sessions.service.js';
 import { CreateSessionDto } from './dto/create-session.dto.js';
 import { UpdateSessionDto } from './dto/update-session.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class SessionsController {
     constructor(private readonly sessionsService: SessionsService) { }
 

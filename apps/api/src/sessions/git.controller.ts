@@ -3,11 +3,12 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { GitService } from './git.service.js';
 import { GitPushDto } from './dto/git-push.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @ApiTags('git')
 @ApiBearerAuth('JWT-auth')
 @Controller('sessions/:sessionId/git')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class GitController {
     constructor(private readonly gitService: GitService) { }
 

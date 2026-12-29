@@ -146,10 +146,17 @@ export class AgentService {
                 stepsCount: result.steps.length,
             };
         } catch (error: any) {
+            if (abortController.signal.aborted) {
+                console.log('Task stopped by user');
+                await this.sessionsService.update(sessionId, { status: 'STOPPED' as any });
+                return { sessionId, status: 'STOPPED', finalResponse: '', stepsCount: 0 };
+            }
+
             // Attempt fallback to gemini-flash-lite-latest if gemini-3.1-flash-lite had a quota issue
             if (modelName === 'gemini-3.1-flash-lite') {
                 try {
                     const fallbackResult = await generateText({
+                        abortSignal: abortController.signal,
                         model: this.getGoogleModel('gemini-flash-lite-latest'),
                         system: DEVIN_SYSTEM_PROMPT,
                         messages,

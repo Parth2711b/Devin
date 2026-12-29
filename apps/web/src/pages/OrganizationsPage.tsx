@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useState } from 'react';
 import { Building2, Plus, Check, Trash2, Calendar, ArrowRight } from 'lucide-react';
 import type { Organization } from '../api/client';
@@ -125,8 +126,8 @@ export const OrganizationsPage: React.FC<OrganizationsPageProps> = ({
       </div>
 
       {/* Create Org Modal */}
-      {showCreateModal && (
-        <div className="modal-backdrop">
+      <AnimatePresence>{showCreateModal && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
           <div className="modal-card">
             <h2 className="modal-title">Create Organization</h2>
             <p className="modal-subtitle">Add a new organization to host teams and Devin projects.</p>
@@ -182,8 +183,8 @@ export const OrganizationsPage: React.FC<OrganizationsPageProps> = ({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </motion.div>
+      )}</AnimatePresence>
     </div>
   );
 };

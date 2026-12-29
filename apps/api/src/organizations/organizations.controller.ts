@@ -3,9 +3,10 @@ import { JwtAuthGuard } from '../auth/auth.guard.js';
 import { OrganizationsService } from './organizations.service.js';
 import { CreateOrganizationDto } from './dto/create-organization.dto.js';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
+import { AccessGuard } from '../auth/access.guard.js';
 
 @Controller('orgs')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, AccessGuard)
 export class OrganizationsController {
     constructor(private readonly orgsService: OrganizationsService) { }
 

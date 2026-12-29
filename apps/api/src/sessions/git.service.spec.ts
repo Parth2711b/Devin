@@ -92,7 +92,8 @@ describe('GitService', () => {
             vi.mocked(fs.mkdir).mockResolvedValue(undefined as any);
             vi.mocked(fs.stat).mockResolvedValue({ isDirectory: () => true } as any);
 
-            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, cmd: string) => {
+            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, args: string[]) => {
+                const cmd = 'git ' + args.join(' ');
                 if (cmd.includes('branch --show-current')) {
                     return { stdout: 'feature-devin', stderr: '', exitCode: 0 };
                 }
@@ -144,7 +145,8 @@ describe('GitService', () => {
             });
 
             vi.mocked(fs.mkdir).mockResolvedValue(undefined as any);
-            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, cmd: string) => {
+            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, args: string[]) => {
+                const cmd = 'git ' + args.join(' ');
                 if (cmd.includes('git rev-parse')) {
                     return { stdout: 'a1b2c3d', stderr: '', exitCode: 0 };
                 }
@@ -176,7 +178,8 @@ describe('GitService', () => {
             });
 
             vi.mocked(fs.mkdir).mockResolvedValue(undefined as any);
-            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, cmd: string) => {
+            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, args: string[]) => {
+                const cmd = 'git ' + args.join(' ');
                 if (cmd.includes('git rev-parse')) {
                     return { stdout: '9f8e7d6', stderr: '', exitCode: 0 };
                 }
@@ -211,7 +214,8 @@ describe('GitService', () => {
             });
 
             vi.mocked(fs.mkdir).mockResolvedValue(undefined as any);
-            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, cmd: string) => {
+            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, args: string[]) => {
+                const cmd = 'git ' + args.join(' ');
                 if (cmd.includes('git remote add')) {
                     return { stdout: '', stderr: 'fatal: remote origin already exists.', exitCode: 128 };
                 }
@@ -239,7 +243,8 @@ describe('GitService', () => {
             });
 
             vi.mocked(fs.mkdir).mockResolvedValue(undefined as any);
-            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, cmd: string) => {
+            (service as any).runGitCommand = vi.fn().mockImplementation(async (_dir: string, args: string[]) => {
+                const cmd = 'git ' + args.join(' ');
                 if (cmd.includes('git push')) {
                     return {
                         stdout: '',
